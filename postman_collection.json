@@ -1,0 +1,105 @@
+{
+  "info": {
+    "name": "Yasir Demo Backend (Express + Stripe)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "orderId", "value": "ORDER-123" },
+    { "key": "paymentIntentId", "value": "pi_xxx" },
+    { "key": "stripeSignature", "value": "t=...,v1=..." }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/health",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "health"]
+        }
+      }
+    },
+    {
+      "name": "Payments - Create Payment Intent",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 1000,\n  \"currency\": \"usd\",\n  \"orderId\": \"{{orderId}}\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/payments/create",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "payments", "create"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "try {",
+              "  const json = pm.response.json();",
+              "  if (json && json.success && json.data && json.data.orderId) {",
+              "    pm.collectionVariables.set('orderId', json.data.orderId);",
+              "  }",
+              "} catch (e) {}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payments - Get Order By OrderId",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/payments/{{orderId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "payments", "{{orderId}}"]
+        }
+      }
+    },
+    {
+      "name": "Refunds - Create Refund",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"paymentIntentId\": \"{{paymentIntentId}}\"\n  \n  // \"amount\": 500\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/refunds",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "refunds"]
+        }
+      }
+    },
+    {
+      "name": "Webhooks - Stripe (Raw Body + Signature Header)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Stripe-Signature", "value": "{{stripeSignature}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": \"evt_test_123\",\n  \"type\": \"payment_intent.succeeded\",\n  \"data\": {\n    \"object\": {\n      \"id\": \"pi_test_123\"\n    }\n  }\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/webhooks/stripe",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "webhooks", "stripe"]
+        },
+        "description": "ملاحظة: ده مثال شكل payload فقط. التوقيع الحقيقي لازم ييجي من Stripe CLI/Stripe Dashboard، وإلا verification هتفشل."
+      }
+    }
+  ]
+}
+
